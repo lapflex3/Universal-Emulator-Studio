@@ -1,0 +1,6 @@
+{
+  "name": "OmniWin 11 Emulator",
+  "description": "Windows 11 universal retro gaming emulator, multi-OS runner, quick QR/URL/folder setup, live camera and media hub, with automated error diagnosis, repair, and auto-reboot.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,41 @@
+appId: com.razifapps.nasadef.omniwin11
+productName: "OmniWin 11 Emulator"
+copyright: "Copyright © 2026 RazifApps@Nasadef™"
+directories:
+  output: release
+files:
+  - dist/**/*
+  - dist/assets/aistudio/**/*
+  - electron/**/*
+  - package.json
+win:
+  publisherName: "RazifApps@Nasadef™"
+  verifyUpdateCodeSignature: false
+  target:
+    - target: nsis
+      arch:
+        - x64
+        - ia32
+    - target: portable
+      arch:
+        - x64
+        - ia32
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: "OmniWin 11 Emulator"
+  uninstallDisplayName: "OmniWin 11 Emulator (RazifApps@Nasadef™)"
+portable:
+  artifactName: "OmniWin-11-Portable-${version}-${arch}.exe"
+fileAssociations:
+  - ext: iso
+    name: OmniWin OS Image
+  - ext: gba
+    name: GameBoy Advance ROM
+  - ext: gb
+    name: GameBoy ROM
+  - ext: bin
+    name: PlayStation Image
