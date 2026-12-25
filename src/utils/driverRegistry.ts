@@ -3,6 +3,22 @@ import type { DriverProbeResult } from '../types';
 export function probeAllDrivers(): DriverProbeResult[] {
   const results: DriverProbeResult[] = [];
 
+  // 0. Real x86 PC Emulator (v86 WebAssembly + SeaBIOS)
+  const hasWasm = typeof WebAssembly === 'object' && typeof WebAssembly.instantiate === 'function';
+  const hasV86 = typeof window !== 'undefined' && typeof (window as unknown as { V86?: unknown }).V86 === 'function';
+  results.push({
+    id: 'v86-x86-vm',
+    name: 'Real x86 Virtual Machine (v86 WASM + SeaBIOS)',
+    category: 'bios',
+    status: hasWasm && hasV86 ? 'ready' : hasWasm ? 'fallback' : 'unavailable',
+    detail: hasV86
+      ? 'Genuine x86-to-WASM CPU ready with SeaBIOS, VGABIOS, ISO/IMG/FDA booting & snapshots.'
+      : hasWasm
+        ? 'WebAssembly supported · /v86/libv86.js loads on demand when booting a VM.'
+        : 'WebAssembly unavailable in this browser.',
+    version: 'v86-0.5',
+  });
+
   // 1. Graphics driver (WebGL2 / Canvas2D)
   let hasWebGL2 = false;
   try {

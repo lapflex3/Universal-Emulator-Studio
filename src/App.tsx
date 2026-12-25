@@ -21,6 +21,7 @@ import type {
   MediaItem,
   OsProfile,
   ThemeMode,
+  VmDiskSlot,
   WindowState,
 } from './types';
 import {
@@ -61,7 +62,7 @@ function createInitialWindows(): Record<AppId, WindowState> {
     setup: {
       id: 'setup',
       title: 'Quick Setup — URL · Folder · QR',
-      isOpen: true,
+      isOpen: false,
       isMinimized: false,
       isMaximized: false,
       snap: 'none',
@@ -69,20 +70,20 @@ function createInitialWindows(): Record<AppId, WindowState> {
       y: 36,
       width: 960,
       height: 610,
-      zIndex: 12,
+      zIndex: 10,
     },
     'os-runner': {
       id: 'os-runner',
-      title: 'Multi-OS Virtual Runner',
-      isOpen: false,
+      title: 'Real Virtual OS Emulator (v86 x86)',
+      isOpen: true,
       isMinimized: false,
       isMaximized: false,
       snap: 'none',
-      x: 168,
-      y: 52,
-      width: 980,
-      height: 620,
-      zIndex: 10,
+      x: 120,
+      y: 28,
+      width: 1040,
+      height: 650,
+      zIndex: 14,
     },
     emulator: {
       id: 'emulator',
@@ -186,8 +187,8 @@ export default function App() {
   const [startOpen, setStartOpen] = useState(false);
   const [musicOpen, setMusicOpen] = useState(false);
   const [windows, setWindows] = useState<Record<AppId, WindowState>>(createInitialWindows);
-  const [topZ, setTopZ] = useState(14);
-  const [focusedId, setFocusedId] = useState<AppId | null>('setup');
+  const [topZ, setTopZ] = useState(16);
+  const [focusedId, setFocusedId] = useState<AppId | null>('os-runner');
 
   // Encrypted KV Cloud Save Sync state
   const [cloudConfig, setCloudConfig] = useState<CloudSyncConfig>(() => loadCloudSyncConfig());
@@ -203,7 +204,8 @@ export default function App() {
     const custom = loadJson<OsProfile[]>('omniwin_custom_os', []);
     return [...custom, ...OS_CATALOG];
   });
-  const [activeOsId, setActiveOsId] = useState<string>('win11');
+  const [activeOsId, setActiveOsId] = useState<string>('vm-kolibri');
+  const [vmBuffers, setVmBuffers] = useState<Record<string, ArrayBuffer>>({});
 
   const [games, setGames] = useState<GameEntry[]>(() => {
     const custom = loadJson<GameEntry[]>('omniwin_custom_games', []);
@@ -438,6 +440,76 @@ export default function App() {
     [focusWindow, pushToast]
   );
 
+  const handleMountLocalImage = useCallback(
+    async (file: File) => {
+      try {
+        const buffer = await file.arrayBuffer();
+        const lower = file.name.toLowerCase();
+        const slot: VmDiskSlot = lower.endsWith('.iso')
+          ? 'cdrom'
+          : lower.endsWith('.fda') || lower.endsWith('.flp') || buffer.byteLength <= 2.9 * 1024 * 1024
+            ? 'fda'
+            : 'hda';
+        const id = `vm-local-${Date.now()}`;
+        const sizeLabel =
+          buffer.byteLength >= 1024 * 1024
+            ? `${(buffer.byteLength / 1024 / 1024).toFixed(1)} MB`
+            : `${Math.max(1, Math.round(buffer.byteLength / 1024))} KB`;
+        const profile: OsProfile = {
+          id,
+          name: file.name,
+          shortName: file.name.replace(/\.[^.]+$/, '').slice(0, 20),
+          version: 'Local Image',
+          category: 'windows',
+          arch: 'x86',
+          ramMB: slot === 'cdrom' || slot === 'hda' ? 128 : 64,
+          storageGB: 0,
+          renderer: 'Software Raster',
+          bootMode: 'Legacy BIOS',
+          themeColor: '#0284c7',
+          summary: `Mounted local disk image (${slot.toUpperCase()}, ${sizeLabel}) inside v86 x86 VM.`,
+          isCustom: false,
+          fileSizeLabel: sizeLabel,
+          vmImage: { slot, sizeLabel, isRealVm: true },
+        };
+        setVmBuffers((prev) => ({ ...prev, [id]: buffer }));
+        setOsList((prev) => [profile, ...prev]);
+        setActiveOsId(id);
+        focusWindow('os-runner');
+        pushToast(`Booting ${file.name} (${slot.toUpperCase()}) in real x86 VM...`, 'success');
+      } catch (err) {
+        pushToast(`Failed to read disk image: ${(err as Error).message}`, 'error');
+      }
+    },
+    [focusWindow, pushToast]
+  );
+
+  const handleBootImageUrl = useCallback(
+    (url: string, slot: VmDiskSlot) => {
+      const cleanName = url.split('?')[0].split('/').pop() || 'remote-os.img';
+      const id = `vm-url-${Date.now()}`;
+      const profile: OsProfile = {
+        id,
+        name: cleanName,
+        shortName: cleanName.slice(0, 20),
+        version: 'Remote URL',
+        category: 'windows',
+        arch: 'x86',
+        ramMB: slot === 'cdrom' || slot === 'hda' ? 128 : 64,
+        storageGB: 0,
+        renderer: 'Software Raster',
+        bootMode: 'Legacy BIOS',
+        themeColor: '#0284c7',
+        summary: `Remote bootable image mounted from ${url}`,
+        sourceUrl: url,
+        isCustom: true,
+        vmImage: { url, slot, sizeLabel: 'URL', isRealVm: true },
+      };
+      handleAddAndLaunchOs(profile);
+    },
+    [handleAddAndLaunchOs]
+  );
+
   const handleUpdateOs = useCallback((updated: OsProfile) => {
     setOsList((prev) => {
       const next = prev.map((o) => (o.id === updated.id ? updated : o));
@@ -584,8 +656,11 @@ export default function App() {
           repairSettings={repairSettings}
           muted={muted}
           games={games}
+          vmBuffers={vmBuffers}
           onSelectOs={setActiveOsId}
           onUpdateOs={handleUpdateOs}
+          onMountLocalImage={handleMountLocalImage}
+          onBootImageUrl={handleBootImageUrl}
           onLaunchGame={handleAddAndLaunchGame}
           onIncident={handleAddIncident}
         />

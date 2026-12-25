@@ -24,6 +24,42 @@
   </head>
   <body class="bg-slate-950 text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-100 overflow-hidden">
     <div id="root"></div>
+    <script>
+      if (typeof window.global === 'undefined') {
+        window.global = window;
+      }
+      if (typeof window.global.setImmediate !== 'function') {
+        (function () {
+          var nextId = 1;
+          var tasks = Object.create(null);
+          if (typeof MessageChannel === 'function') {
+            var ch = new MessageChannel();
+            ch.port1.onmessage = function (ev) {
+              var id = ev.data;
+              var task = tasks[id];
+              if (task) {
+                delete tasks[id];
+                task.fn.apply(undefined, task.args);
+              }
+            };
+            window.global.setImmediate = function (fn) {
+              var id = nextId++;
+              tasks[id] = { fn: fn, args: Array.prototype.slice.call(arguments, 1) };
+              ch.port2.postMessage(id);
+              return id;
+            };
+          } else {
+            window.global.setImmediate = function (fn) {
+              var args = Array.prototype.slice.call(arguments, 1);
+              return window.setTimeout(function () {
+                fn.apply(undefined, args);
+              }, 0);
+            };
+          }
+        })();
+      }
+    </script>
+    <script src="/v86/libv86.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

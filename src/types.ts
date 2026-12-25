@@ -13,6 +13,15 @@ export type AppId =
 
 export type OsCategory = 'windows' | 'apple' | 'unix' | 'mobile' | 'rtos' | 'console';
 
+export type VmDiskSlot = 'fda' | 'cdrom' | 'hda' | 'bzimage';
+
+export interface OsVmImage {
+  url?: string;
+  slot: VmDiskSlot;
+  sizeLabel: string;
+  isRealVm: boolean;
+}
+
 export interface OsProfile {
   id: string;
   name: string;
@@ -30,6 +39,7 @@ export interface OsProfile {
   isCustom?: boolean;
   fileSizeLabel?: string;
   checksum?: string;
+  vmImage?: OsVmImage;
 }
 
 export type GamePlatform =

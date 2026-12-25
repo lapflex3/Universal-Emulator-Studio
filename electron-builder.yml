@@ -6,6 +6,7 @@ directories:
 files:
   - dist/**/*
   - dist/assets/aistudio/**/*
+  - dist/v86/**/*
   - electron/**/*
   - package.json
 win:

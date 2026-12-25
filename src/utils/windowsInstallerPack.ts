@@ -164,6 +164,7 @@ directories:
 files:
   - dist/**/*
   - dist/assets/aistudio/**/*
+  - dist/v86/**/*
   - electron/**/*
   - package.json
 win:
@@ -279,6 +280,9 @@ How to Build the .EXE Installer:
 4. Optional: Compile "installer/omniwin-setup.iss" using Inno Setup 6 for a custom wizard installer.
 
 Auto-Loader & Sync Notes:
+- Real x86 Virtual OS Emulator (v86 WebAssembly + SeaBIOS + VGABIOS) bundled in dist/v86/.
+- Includes real bootable KolibriOS, Linux BusyBox ISO, FreeDOS, and Windows 1.01 images.
+- Mount any custom .ISO / .IMG / .FDA / .BIN disk image directly into the VM.
 - Supports local Windows paths (e.g. C:\\ROMs\\), direct image URLs, and QR code scans.
 - Native desktop dialog IPC is pre-wired in electron/main.cjs & electron/preload.cjs.
 - Encrypted Cloud Save Sync (PBKDF2 + AES-256-GCM KV store) works offline or via remote REST KV.
